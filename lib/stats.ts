@@ -84,3 +84,21 @@ export function languageBreakdown(repos: Repo[], top = 5) {
 
   return result.map((l) => ({ ...l, percent: Math.round(l.percent * 10) / 10 }));
 }
+
+export function personality(days: ContributionDay[], streak: number) {
+  const total = days.reduce((s, d) => s + d.contributionCount, 0);
+  const active = days.filter((d) => d.contributionCount > 0).length;
+  const weekend = days
+    .filter((d) => d.weekday === 0 || d.weekday === 6)
+    .reduce((s, d) => s + d.contributionCount, 0);
+
+  if (total === 0)
+    return { title: "Sessiz Gözlemci", emoji: "🌙", description: "Bu yıl kod yerine fikir biriktirdin. Seneye senin yılın!" };
+  if (streak >= 30)
+    return { title: "Durdurulamaz", emoji: "🔥", description: `Tam ${streak} gün üst üste kod yazdın. Bu bir alışkanlık değil, yaşam tarzı!` };
+  if (weekend / total > 0.4)
+    return { title: "Hafta Sonu Savaşçısı", emoji: "⚔️", description: "Herkes dinlenirken sen kod yazıyordun." };
+  if (active / days.length > 0.6)
+    return { title: "İstikrar Abidesi", emoji: "🏛️", description: "Yılın çoğu gününde bir şeyler ürettin." };
+  return { title: "Dengeli Geliştirici", emoji: "⚖️", description: "Kodla hayatı dengelemeyi bildin." };
+}
