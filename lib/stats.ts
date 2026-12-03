@@ -102,3 +102,21 @@ export function personality(days: ContributionDay[], streak: number) {
     return { title: "İstikrar Abidesi", emoji: "🏛️", description: "Yılın çoğu gününde bir şeyler ürettin." };
   return { title: "Dengeli Geliştirici", emoji: "⚖️", description: "Kodla hayatı dengelemeyi bildin." };
 }
+
+export function heatmapCells(
+  days: ContributionDay[],
+  streak: { start: string | null; end: string | null },
+): HeatmapCell[] {
+
+  const counts = days.map((d) => d.contributionCount).filter((c) => c > 0).sort((a, b) => a - b);
+
+  const quantile = (p: number) => (counts.length ? counts[Math.floor((counts.length - 1) * p)] : 0);
+  const [q1, q2, q3] = [quantile(0.25), quantile(0.5), quantile(0.75)];
+
+  return days.map((d) => {
+    const c = d.contributionCount;
+    const level = (c === 0 ? 0 : c <= q1 ? 1 : c <= q2 ? 2 : c <= q3 ? 3 : 4) as HeatmapCell["level"];
+    const inStreak = streak.start !== null && streak.end !== null && d.date >= streak.start && d.date <= streak.end;
+    return { date: d.date, level, inStreak };
+  });
+}
