@@ -56,3 +56,31 @@ export function monthTotals(days: ContributionDay[]) {
   }
   return totals.map((count, i) => ({ name: MONTHS[i], count }));
 }
+
+export function languageBreakdown(repos: Repo[], top = 5) {
+
+  const map = new Map<string, { color: string; size: number }>();
+  for (const repo of repos) {
+    for (const lang of repo.languages) {
+      const prev = map.get(lang.name);
+      map.set(lang.name, { color: lang.color, size: (prev?.size ?? 0) + lang.size });
+    }
+  }
+
+  
+  const total = [...map.values()].reduce((sum, l) => sum + l.size, 0);
+  if (total === 0) return [];
+
+
+  const sorted = [...map.entries()]
+    .map(([name, v]) => ({ name, color: v.color, percent: (v.size / total) * 100 }))
+    .sort((a, b) => b.percent - a.percent);
+
+
+  const result = sorted.slice(0, top);
+  const rest = sorted.slice(top).reduce((sum, l) => sum + l.percent, 0);
+  if (rest > 0) result.push({ name: "Diğer", color: "#8b8b8b", percent: rest });
+
+
+  return result.map((l) => ({ ...l, percent: Math.round(l.percent * 10) / 10 }));
+}
