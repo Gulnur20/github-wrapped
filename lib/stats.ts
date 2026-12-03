@@ -112,11 +112,56 @@ export function heatmapCells(
 
   const quantile = (p: number) => (counts.length ? counts[Math.floor((counts.length - 1) * p)] : 0);
   const [q1, q2, q3] = [quantile(0.25), quantile(0.5), quantile(0.75)];
-
   return days.map((d) => {
     const c = d.contributionCount;
     const level = (c === 0 ? 0 : c <= q1 ? 1 : c <= q2 ? 2 : c <= q3 ? 3 : 4) as HeatmapCell["level"];
     const inStreak = streak.start !== null && streak.end !== null && d.date >= streak.start && d.date <= streak.end;
     return { date: d.date, level, inStreak };
   });
+}
+
+export function computeStats(data: GitHubData, year: number): WrappedStats {
+
+  const days = data.days.filter((d) => d.date.startsWith(String(year)));
+
+
+  const totalContributions = days.reduce((s, d) => s + d.contributionCount, 0);
+  const streak = longestStreak(days);
+  const weekdays = weekdayTotals(days);
+  const months = monthTotals(days);
+
+
+  const busiest = days.reduce<ContributionDay | null>(
+    (best, d) => (!best || d.contributionCount > best.contributionCount ? d : best), null);
+
+
+  const maxBy = <T extends { count: number }>(arr: T[]) =>
+    arr.reduce((a, b) => (b.count > a.count ? b : a));
+
+
+  const topRepo = data.repos.length
+    ? data.repos.reduce((a, b) => (b.stargazerCount > a.stargazerCount ? b : a))
+    : null;
+
+
+  return {
+    user: { login: data.login, name: data.name, avatarUrl: data.avatarUrl },
+    year,
+    totalContributions,
+    totalCommits: data.totalCommits,
+    totalPullRequests: data.totalPullRequests,
+    totalIssues: data.totalIssues,
+    newRepos: data.newRepos,
+    activeDays: days.filter((d) => d.contributionCount > 0).length,
+    longestStreak: streak,
+    busiestDay: { date: busiest?.date ?? null, count: busiest?.contributionCount ?? 0 },
+    bestWeekday: maxBy(weekdays),
+    weekdayTotals: weekdays,
+    busiestMonth: maxBy(months),
+    monthTotals: months,
+    languages: languageBreakdown(data.repos),
+    topRepo: topRepo ? { name: topRepo.name, stars: topRepo.stargazerCount } : null,
+    personality: personality(days, streak.length),
+    heatmap: heatmapCells(days, streak),
+  };
 }
